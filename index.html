@@ -109,6 +109,20 @@ header{text-align:center;padding:22px 0 6px}
 .link-btn{background-image:url('assets/ui/unity_btn_blue.png');text-shadow:0 2px 0 #165a7d,0 3px 4px rgba(0,0,0,.25)}
 .copy-btn:hover,.link-btn:hover{transform:translateY(-2px)}
 .copy-btn:active,.link-btn:active{transform:translateY(2px)}
+/* 万人血书栏：同款木板 + 蓝色彩带标题 + 橙色计数条 */
+.petition{margin-top:26px;padding:clamp(38px,5vw,64px) clamp(24px,4vw,56px) clamp(38px,5vw,64px)}
+.petition .ribbon-title{width:min(92%,520px);height:63px;font-size:clamp(17px,2.5vw,24px);letter-spacing:2px}
+.petition-count{
+  margin:18px auto 0;max-width:520px;min-height:100px;
+  background:url('assets/ui/hall_ribbon_orange.png') center/100% 100% no-repeat;
+  padding:16px 24px 28px;display:flex;align-items:flex-start;justify-content:center;
+  color:#fff;font-size:clamp(15px,2.2vw,20px);font-weight:900;letter-spacing:1px;
+  text-shadow:0 2px 0 #8a3e00;
+}
+.petition-count b{color:#fff6b0;font-size:1.2em;font-variant-numeric:tabular-nums;padding:0 4px}
+.petition .actions{margin-top:14px}
+.petition-hint{min-height:18px;margin-top:8px;text-align:center;color:#fff3c4;font-size:12px;font-weight:800;
+  text-shadow:0 2px 0 #5a2208}
 footer{text-align:center;margin-top:26px;color:#3a5a68;font-size:12px;font-weight:600;line-height:1.9;
   text-shadow:0 1px 0 rgba(255,255,255,.6)}
 footer .slogan{font-size:14px;color:var(--ink);font-weight:800;margin-bottom:5px}
@@ -133,6 +147,9 @@ footer .slogan{font-size:14px;color:var(--ink);font-weight:800;margin-bottom:5px
   .water-shine{bottom:42px;height:76px;background-size:256px 112px}
   .ribbon-title{margin-top:0;height:52px;padding-top:8px}
   .info{min-height:96px;padding:14px 26px 28px}
+  .petition{margin-top:18px;padding:34px 20px 38px}
+  .petition .ribbon-title{height:52px;padding-top:8px}
+  .petition-count{min-height:96px;padding:14px 20px 28px}
 }
 @media(prefers-reduced-motion:reduce){.logo,.cloud{animation:none}.water-flow,.water-shine{animation-duration:12s}}
 </style>
@@ -176,6 +193,15 @@ footer .slogan{font-size:14px;color:var(--ink);font-weight:800;margin-bottom:5px
     </div>
   </main>
 
+  <section class="panel petition" id="petition" aria-label="万人血书">
+    <div class="ribbon-title">万人血书——下架经典归来</div>
+    <div class="petition-count">已有 <b id="blood-count">xx</b> 人写下血书</div>
+    <div class="actions">
+      <button class="copy-btn" id="blood-btn" type="button">【我也＋1份】</button>
+    </div>
+    <div class="petition-hint" id="petition-hint" aria-live="polite"></div>
+  </section>
+
   <footer>
     <div class="slogan">经典归来?并非归来...</div>
     <div>部分素材取自游戏客户端</div>
@@ -195,7 +221,8 @@ footer .slogan{font-size:14px;color:var(--ink);font-weight:800;margin-bottom:5px
     d: document.getElementById('d'), h: document.getElementById('h'),
     mi: document.getElementById('mi'), s: document.getElementById('s'),
     kicker: document.getElementById('kicker'), days: document.getElementById('days'),
-    copy: document.getElementById('copy')
+    copy: document.getElementById('copy'),
+    bloodBtn: document.getElementById('blood-btn'), petitionHint: document.getElementById('petition-hint')
   };
   // 把时刻 +8h 后按 UTC 分量解读，即 Beijing 墙上时间，避免各地时区差异
   function wall(ms){ return new Date(ms + OFFSET); }
@@ -268,6 +295,13 @@ footer .slogan{font-size:14px;color:var(--ink);font-weight:800;margin-bottom:5px
     try { document.execCommand('copy'); done(); } catch(e) {}
     document.body.removeChild(ta);
   }
+  // 云端计数尚未接入，先给点击反馈，不做假自增
+  var hintTimer;
+  el.bloodBtn.addEventListener('click', function(){
+    el.petitionHint.textContent = '云端计数尚未接入，敬请期待 ⭐';
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function(){ el.petitionHint.textContent = ''; }, 2200);
+  });
   render();
   // 对齐到下一整秒，避免长期运行后漂移
   function schedule(){

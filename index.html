@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#4fb8f0">
+<meta name="description" content="《愤怒的小鸟：经典归来》存活计时器，实时统计开服至今已存活多久。">
+<title>愤怒的小鸟：经典归来 存活计时器</title>
+<link rel="icon" type="image/png" href="assets/02_1_4.png">
+<style>
+@font-face{font-family:'AngryBirdsText';src:url('assets/AngryBirdsText-Regular.ttf') format('truetype');font-display:swap}
+@font-face{font-family:'FangYuan_Simple';src:url('assets/FangYuan_Simple.ttf') format('truetype');font-display:swap}
+:root{
+  --sky-top:#3ba9ee;--sky-mid:#79d0f8;--sky-low:#c8efff;
+  --ink:#5a2b16;--red-dark:#9c1c11;--gold:#ffd24a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  /* 英文/数字用游戏 AngryBirdsText，中文字符自动回退到 FangYuan_Simple */
+  font-family:'AngryBirdsText','FangYuan_Simple',sans-serif;
+  color:var(--ink);
+  background:#3ba9ee url('assets/event_background_beach.png') center center / cover no-repeat fixed;
+  overflow-x:hidden;position:relative;padding:0 16px 150px;
+}
+.sun{position:fixed;top:-90px;right:-70px;width:340px;height:340px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,248,200,.95) 0%,rgba(255,234,150,.45) 45%,rgba(255,234,150,0) 72%);
+  pointer-events:none;z-index:0}
+.cloud{position:fixed;pointer-events:none;z-index:0;opacity:.9;height:auto}
+.cloud.c1{top:7%;left:-220px;width:190px;animation:drift 46s linear infinite}
+.cloud.c2{top:26%;left:-260px;width:140px;animation:drift 62s linear infinite -18s;opacity:.75}
+.cloud.c3{top:54%;left:-300px;width:240px;animation:drift 78s linear infinite -40s;opacity:.65}
+@keyframes drift{to{transform:translateX(calc(100vw + 420px))}}
+/* 底部：静止木水槽 + 流动的水 */
+.waterstage{position:fixed;left:0;right:0;bottom:0;height:132px;z-index:0;pointer-events:none;overflow:hidden}
+.water-trough{position:absolute;left:0;right:0;bottom:0;height:84px;
+  background:url('assets/ui/WaterSlide_Generic_01.png') repeat-x left bottom / 256px 84px;
+  filter:drop-shadow(0 -3px 6px rgba(12,60,85,.2))}
+.water-flow{position:absolute;left:0;right:0;bottom:48px;height:92px;
+  background:url('assets/ui/WaterSlide_01.png') repeat-x left bottom / 256px 128px;
+  animation:water-flow 3.4s linear infinite}
+.water-shine{position:absolute;left:0;right:0;bottom:56px;height:92px;
+  background:url('assets/ui/WaterSlide_01.png') repeat-x left bottom / 256px 128px;
+  opacity:.35;animation:water-flow 5.1s linear infinite reverse}
+@keyframes water-flow{from{background-position:0 0}to{background-position:-256px 0}}
+.wrap{position:relative;z-index:1;max-width:1040px;margin:0 auto}
+/* 顶部官方 Logo + 记分牌副标题 */
+header{text-align:center;padding:22px 0 6px}
+.logo{width:min(92vw,470px);height:auto;display:block;margin:0 auto;
+  filter:drop-shadow(0 8px 0 rgba(90,43,22,.18)) drop-shadow(0 12px 18px rgba(0,0,0,.18));
+  animation:bob 4.5s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-9px) rotate(.6deg)}}
+.ribbon-title{width:min(88vw,420px);height:63px;margin:4px auto 0;
+  background:url('assets/ui/hall_ribbon_blue.png') center/100% 100% no-repeat;
+  filter:drop-shadow(0 5px 0 rgba(10,60,110,.28));
+  display:flex;align-items:flex-start;justify-content:center;padding-top:10px;
+  color:#fff;font-size:clamp(20px,3vw,28px);font-weight:900;letter-spacing:6px;
+  text-shadow:0 3px 0 #0a4d8a,0 4px 6px rgba(0,0,0,.25)}
+/* 主面板：GUIGameModeHall 整块木质展示牌 */
+.panel{
+  margin:26px auto 0;max-width:960px;
+  background:url('assets/ui/hall_board.png') center/100% 100% no-repeat;
+  padding:clamp(54px,7vw,88px) clamp(30px,5vw,64px) clamp(54px,7vw,88px);
+  filter:drop-shadow(0 9px 0 rgba(60,20,5,.35)) drop-shadow(0 16px 22px rgba(20,60,90,.25));
+}
+.panel-inner{padding:0}
+.kicker{text-align:center;font-size:clamp(14px,2vw,18px);font-weight:900;color:var(--gold);
+  letter-spacing:5px;margin-bottom:14px;text-shadow:0 2px 0 #5a2208}
+.clock{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(4px,1vw,12px)}
+.unit{
+  position:relative;aspect-ratio:1/1;
+  background:url('assets/ui/btn_orange.png') center/contain no-repeat;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:16% 6% 12%;text-align:center;min-width:0;
+}
+.unit.num-sec{background:url('assets/ui/red_badge.png') center/contain no-repeat}
+.val{
+  font-family:'AngryBirdsText','Arial Rounded MT Bold','Trebuchet MS',sans-serif;
+  font-weight:900;font-variant-numeric:tabular-nums;line-height:1;
+  font-size:clamp(26px,5.2vw,62px);color:var(--red-dark);
+  text-shadow:0 2px 0 #fff,0 4px 0 rgba(255,255,255,.7);
+  display:block;white-space:nowrap;
+}
+.unit.num-sec .val{color:#fff;text-shadow:0 3px 0 #8c160c,0 5px 9px rgba(0,0,0,.25)}
+.label{display:block;margin-top:4px;font-size:clamp(11px,1.5vw,16px);font-weight:900;color:#7a3a17;letter-spacing:2px}
+.unit.num-sec .label{color:#fff;text-shadow:0 2px 0 #8c160c}
+.tick{animation:pop .28s ease-out}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.06)}100%{transform:scale(1)}}
+/* 橙色游戏彩带信息条 */
+.info{
+  margin:18px auto 0;max-width:680px;min-height:100px;
+  background:url('assets/ui/hall_ribbon_orange.png') center/100% 100% no-repeat;
+  padding:16px clamp(24px,4vw,52px) 28px;
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:6px 22px;
+  color:#fff;font-size:clamp(12px,1.6vw,15px);font-weight:800;
+  text-shadow:0 2px 0 #8a3e00;
+}
+.info b{color:#fff6b0;font-variant-numeric:tabular-nums}
+.info .live::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;
+  background:#8be04a;margin-right:7px;vertical-align:1px;box-shadow:0 0 0 3px rgba(139,224,74,.25)}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;margin-top:14px}
+.copy-btn,.link-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:220px;max-width:100%;height:70px;padding:0 20px;
+  background:url('assets/ui/unity_btn_green.png') center/100% 100% no-repeat;
+  border:0;cursor:pointer;color:#fff;font:inherit;font-size:15px;font-weight:900;letter-spacing:2px;
+  text-decoration:none;text-shadow:0 2px 0 #1f6b12,0 3px 4px rgba(0,0,0,.25);transition:transform .12s ease;
+}
+.link-btn{background-image:url('assets/ui/unity_btn_blue.png');text-shadow:0 2px 0 #165a7d,0 3px 4px rgba(0,0,0,.25)}
+.copy-btn:hover,.link-btn:hover{transform:translateY(-2px)}
+.copy-btn:active,.link-btn:active{transform:translateY(2px)}
+footer{text-align:center;margin-top:26px;color:#3a5a68;font-size:12px;font-weight:600;line-height:1.9;
+  text-shadow:0 1px 0 rgba(255,255,255,.6)}
+footer .slogan{font-size:14px;color:var(--ink);font-weight:800;margin-bottom:5px}
+.ad{
+  display:flex;align-items:flex-start;justify-content:center;
+  width:min(92%,560px);height:84px;margin:20px auto 0;padding-top:16px;
+  background:url('assets/ui/hall_ribbon_pink.png') center/100% 100% no-repeat;
+  color:#fff;font:inherit;font-size:clamp(13px,1.8vw,16px);font-weight:900;letter-spacing:1px;
+  text-decoration:none;text-shadow:0 2px 0 #8c1064,0 3px 5px rgba(0,0,0,.25);
+  filter:drop-shadow(0 4px 0 rgba(110,20,80,.22));transition:transform .12s ease;
+}
+.ad:hover{transform:translateY(-2px)}
+.ad:active{transform:translateY(2px)}
+@media(max-width:620px){
+  body{padding-bottom:150px}
+  .clock{grid-template-columns:repeat(3,1fr);gap:10px}
+  .val{font-size:clamp(28px,9vw,48px)}
+  .panel{margin-top:18px;padding:38px 24px 42px}
+  .waterstage{height:104px}
+  .water-trough{height:66px;background-size:256px 66px}
+  .water-flow{bottom:36px;height:76px;background-size:256px 112px}
+  .water-shine{bottom:42px;height:76px;background-size:256px 112px}
+  .ribbon-title{margin-top:0;height:52px;padding-top:8px}
+  .info{min-height:96px;padding:14px 26px 28px}
+}
+@media(prefers-reduced-motion:reduce){.logo,.cloud{animation:none}.water-flow,.water-shine{animation-duration:12s}}
+</style>
+</head>
+<body>
+<div class="sun" aria-hidden="true"></div>
+<img class="cloud c1" src="assets/ui/cloud.png" alt="" aria-hidden="true">
+<img class="cloud c2" src="assets/ui/cloud.png" alt="" aria-hidden="true">
+<img class="cloud c3" src="assets/ui/cloud.png" alt="" aria-hidden="true">
+<div class="waterstage" aria-hidden="true">
+  <div class="water-trough"></div>
+  <div class="water-flow"></div>
+  <div class="water-shine"></div>
+</div>
+
+<div class="wrap">
+  <header>
+    <img class="logo" src="assets/AB2_Logo.png" alt="愤怒的小鸟：经典归来">
+    <div class="ribbon-title">存活计时器</div>
+  </header>
+
+  <main class="panel">
+    <div class="panel-inner">
+      <div class="kicker" id="kicker">游戏已存活</div>
+      <div class="clock" id="clock" role="timer" aria-live="off">
+        <div class="unit"><span class="val" id="y">0</span><span class="label">年</span></div>
+        <div class="unit"><span class="val" id="mo">0</span><span class="label">月</span></div>
+        <div class="unit"><span class="val" id="d">0</span><span class="label">日</span></div>
+        <div class="unit"><span class="val" id="h">0</span><span class="label">时</span></div>
+        <div class="unit"><span class="val" id="mi">0</span><span class="label">分</span></div>
+        <div class="unit num-sec"><span class="val" id="s">0</span><span class="label">秒</span></div>
+      </div>
+      <div class="info">
+        <span>开服时间：<b>2026年12月30日 10:00</b>（北京时间 UTC+8）</span>
+        <span class="live" id="days">已连续运营 <b>0</b> 天</span>
+      </div>
+      <div class="actions">
+        <button class="copy-btn" id="copy" type="button">复制存活时长</button>
+        <a class="link-btn" href="https://space.bilibili.com/3546834641357358" target="_blank" rel="noopener noreferrer">访问站长B站</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="slogan">经典归来?并非归来...</div>
+    <div>部分素材取自游戏客户端</div>
+  </footer>
+
+  <a class="ad" href="https://www.bilibili.com/video/BV1ZjKN6tEXF" target="_blank" rel="noopener noreferrer">体验全新冒险，就来《愤怒的小鸟:轮回》</a>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  // 2026-12-30 10:00:00 (UTC+8) = 2026-12-30T02:00:00Z
+  var START = Date.parse('2026-12-30T02:00:00Z');
+  var OFFSET = 8 * 3600 * 1000;
+  var el = {
+    y: document.getElementById('y'), mo: document.getElementById('mo'),
+    d: document.getElementById('d'), h: document.getElementById('h'),
+    mi: document.getElementById('mi'), s: document.getElementById('s'),
+    kicker: document.getElementById('kicker'), days: document.getElementById('days'),
+    copy: document.getElementById('copy')
+  };
+  // 把时刻 +8h 后按 UTC 分量解读，即 Beijing 墙上时间，避免各地时区差异
+  function wall(ms){ return new Date(ms + OFFSET); }
+  // 从起点 a 推进到绝对年月 (ay, am)，日超过目标月天数时收敛到月末
+  function atYearMonth(a, ay, am){
+    var dim = new Date(Date.UTC(ay, am + 1, 0)).getUTCDate();
+    return Date.UTC(ay, am, Math.min(a.getUTCDate(), dim),
+                    a.getUTCHours(), a.getUTCMinutes(), a.getUTCSeconds());
+  }
+  function diffYMDHMS(startMs, nowMs){
+    var a = wall(startMs), b = wall(nowMs);
+    var totalM = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth());
+    while (totalM > 0 && atYearMonth(a, a.getUTCFullYear(), a.getUTCMonth() + totalM) > b.getTime()) totalM--;
+    var years = Math.floor(totalM / 12), months = totalM % 12;
+    var anchor = atYearMonth(a, a.getUTCFullYear() + years, a.getUTCMonth() + months);
+    var rem = Math.max(0, b.getTime() - anchor);
+    var days = Math.floor(rem / 86400000); rem -= days * 86400000;
+    var hours = Math.floor(rem / 3600000); rem -= hours * 3600000;
+    var mins = Math.floor(rem / 60000); rem -= mins * 60000;
+    var secs = Math.floor(rem / 1000);
+    return {y:years, mo:months, d:days, h:hours, mi:mins, s:secs};
+  }
+  function put(node, n, pulse){
+    var txt = String(n);
+    if (node.textContent !== txt) {
+      node.textContent = txt;
+      if (pulse) {
+        node.classList.remove('tick');
+        void node.offsetWidth;
+        node.classList.add('tick');
+      }
+    }
+  }
+  function render(){
+    var now = Date.now();
+    if (now < START) {
+      var left = diffYMDHMS(now, START);
+      el.kicker.textContent = '距离开服还有';
+      put(el.y, left.y); put(el.mo, left.mo); put(el.d, left.d);
+      put(el.h, left.h); put(el.mi, left.mi); put(el.s, left.s, true);
+      el.days.innerHTML = '开服倒计时中 · <b>2026年12月30日 10:00</b>';
+    } else {
+      var t = diffYMDHMS(START, now);
+      el.kicker.textContent = '游戏已存活';
+      put(el.y, t.y); put(el.mo, t.mo); put(el.d, t.d);
+      put(el.h, t.h); put(el.mi, t.mi); put(el.s, t.s, true);
+      var totalDays = Math.floor((now - START) / 86400000);
+      el.days.innerHTML = '已连续运营 <b>' + totalDays + '</b> 天';
+    }
+  }
+  el.copy.addEventListener('click', function(){
+    var siteUrl = location.href.split(/[?#]/)[0];
+    var text = '愤怒的小鸟经典归来已存活' +
+      el.y.textContent + '年' + el.mo.textContent + '月' + el.d.textContent + '日' +
+      el.h.textContent + '时' + el.mi.textContent + '分' + el.s.textContent + '秒' +
+      '，你也来' + siteUrl + '看看吧';
+    var done = function(){
+      var old = el.copy.textContent;
+      el.copy.textContent = '已复制到剪贴板！';
+      setTimeout(function(){ el.copy.textContent = old; }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(text, done); });
+    } else { fallback(text, done); }
+  });
+  function fallback(text, done){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch(e) {}
+    document.body.removeChild(ta);
+  }
+  render();
+  // 对齐到下一整秒，避免长期运行后漂移
+  function schedule(){
+    setTimeout(function(){ render(); schedule(); }, 1000 - (Date.now() % 1000) + 20);
+  }
+  schedule();
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) render(); });
+})();
+</script>
+</body>
+</html>
